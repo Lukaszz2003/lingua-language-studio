@@ -38,6 +38,10 @@ async function loadExercises(force=false) {
 }
 function current(){return state.exercises[state.index % state.exercises.length];}
 function renderExercise() {
+  const card=$("exercise-card");
+  card.style.animation="none";
+  void card.offsetWidth;
+  card.style.animation="softPop .42s ease both";
   const ex=current(); if(!ex)return;
   state.selected=null;state.built=[];state.checked=false;
   $("task-type").textContent=typeLabels[ex.type]||"PRACTICE";
@@ -132,7 +136,7 @@ function renderMistakes() {
 function renderLevels() {
   $("level-list").innerHTML="";
   LEVEL_ORDER.forEach((level,i)=>{
-    const row=document.createElement("div");row.className=`level-row ${state.level===level?"current":""} ${state.xp[level]>0?"done":""}`;
+    const row=document.createElement("div");row.style.animationDelay=`${i*55}ms`;row.className=`level-row ${state.level===level?"current":""} ${state.xp[level]>0?"done":""}`;
     row.innerHTML=`<span class="level-bullet">${state.xp[level]>0?"✓":level}</span><span>${level} · ${LEVELS[level].label}</span>`;
     $("level-list").append(row);
   });
