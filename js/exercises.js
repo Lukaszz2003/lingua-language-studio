@@ -1,12 +1,24 @@
-const make = (language, level, id, type, prompt, answer, explanation, extra={}) => ({
-  id:`${language}-${level}-${id}`, language, level, type, prompt, answer, explanation, ...extra
-});
+// Accept both supported call styles:
+// make(..., answer, 'Explanation', { options: [...] })
+// make(..., answer, { explanation: 'Explanation', options: [...] })
+// This prevents options from being lost when a task uses the compact object form.
+const make = (language, level, id, type, prompt, answer, explanationOrExtra, extra={}) => {
+  const hasExtraObject = explanationOrExtra && typeof explanationOrExtra === 'object' && !Array.isArray(explanationOrExtra);
+  const details = hasExtraObject ? explanationOrExtra : extra;
+  const explanation = hasExtraObject
+    ? (explanationOrExtra.explanation || '')
+    : (typeof explanationOrExtra === 'string' ? explanationOrExtra : '');
+  return {
+    id:`${language}-${level}-${id}`, language, level, type, prompt, answer,
+    explanation, ...details
+  };
+};
 
 // Four deliberately level-specific tasks for every language/CEFR band.
 const rows = {
   it: {
     A1: [
-      make('it','A1','01','multiple','Come si dice “good evening”?','Buonasera','“Buonasera” is the standard evening greeting.',{options:['Buonasera','Arrivederci','Per favore','A domani']}),
+      make('it','A1','01','multiple','Scegli il saluto corretto per la sera.','Buonasera','“Buonasera” è il saluto usato la sera.',{options:['Buonasera','Arrivederci','Per favore','A domani']}),
       make('it','A1','02','fill','Completa: Mi ____ Beata.','chiamo','“Mi chiamo” means “My name is”.'),
       make('it','A1','03','multiple','Scegli l’articolo corretto: ____ casa è piccola.','La','“Casa” is feminine singular.',{options:['La','Il','Lo','Gli']}),
       make('it','A1','04','builder','Metti le parole nell’ordine corretto:','Abito a Roma','Italian uses “abitare a” for living in a city.',{words:['Roma','Abito','a']})
