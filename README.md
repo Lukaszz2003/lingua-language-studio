@@ -39,3 +39,15 @@ No build step, account, API key or paid service is required. Google Fonts are op
 ## Production notes
 
 Before public deployment, add a same-origin API proxy if you need stable external API access, content moderation/validation for third-party translations, analytics consent controls, and a real persistence layer for cross-device progress. The current progress metrics are session-local; theme preference and API cache persist in the current browser.
+
+## Curriculum and live API (updated)
+
+- The offline curriculum now contains four authored exercises for every combination of Italian, English and Spanish with CEFR levels A1–C2 (72 exercises total).
+- The exercise set is filtered by both selected language and selected CEFR level. The app no longer substitutes A1 questions when a higher-level set is unavailable.
+- English live enrichment queries DictionaryAPI (`dictionaryapi.dev`) with vocabulary selected for the chosen CEFR band.
+- Italian and Spanish live enrichment query MyMemory (`mymemory.translated.net`) with level-specific vocabulary.
+- Live requests have a 7-second timeout. Validated responses are cached in the browser for six hours. “Refresh exercises” bypasses the cached response.
+- Live API content supplements the curated tasks; it does not replace the level-specific offline curriculum. If a public API is unavailable or rate-limited, the curated tasks remain usable.
+- The session length follows the number of exercises actually loaded, so the app does not silently repeat a short list to fill a fixed 12-question session.
+
+No API key is required. Public API availability, quotas and translation quality are outside the app's control.

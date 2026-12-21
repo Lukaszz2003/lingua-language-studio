@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const root = document.documentElement;
 const state = {
   language:"it", level:"A1", exercises:[], index:0, selected:null, built:[], checked:false,
-  completed:0, correct:0, streak:0, xp:{A1:0,A2:0,B1:0,B2:0,C1:0,C2:0}, mistakes:[], sessionSeen:new Set()
+  completed:0, sessionCompleted:0, sessionTarget:4, correct:0, streak:0, xp:{A1:0,A2:0,B1:0,B2:0,C1:0,C2:0}, mistakes:[], sessionSeen:new Set()
 };
 const normalize = value => String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/[¿¡.,!?;:]/g,"").replace(/\s+/g," ");
 const typeLabels = {multiple:"MULTIPLE CHOICE",match:"WORD MATCHING",fill:"FILL IN THE BLANK",builder:"SENTENCE BUILDER",truefalse:"TRUE / FALSE",translation:"TRANSLATION CHECK",register:"REGISTER & TONE"};
@@ -25,14 +25,14 @@ function initTheme() {
   applyTheme(saved || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"));
 }
 function updateSource(source) {
-  const live=source==="live API";
+  const live=source==="live API" || source==="cache";
   $("source-status").innerHTML=`<span class="status-dot ${live?"live":""}"></span><span>${live?"Live free API":"Local fallback set"}</span>`;
 }
 async function loadExercises(force=false) {
   $("refresh-button").disabled=true;
   $("refresh-button").innerHTML="<span>↻</span> Loading…";
   const result=await getExercises(state.language,state.level,force);
-  state.exercises=result.items; state.index=0; state.selected=null; state.built=[]; state.checked=false;
+  state.exercises=result.items; state.sessionTarget=result.items.length; state.sessionCompleted=0; state.index=0; state.selected=null; state.built=[]; state.checked=false;
   updateSource(result.source); renderExercise(); updateStats();
   $("refresh-button").disabled=false; $("refresh-button").innerHTML="<span>↻</span> Refresh exercises";
 }
@@ -92,7 +92,7 @@ function checkAnswer() {
   if(state.checked)return;
   const ex=current();const user=state.selected??"";
   const isCorrect=normalize(user)===normalize(ex.answer);
-  state.checked=true;state.completed++;state.sessionSeen.add(ex.id);
+  state.checked=true;state.completed++;state.sessionCompleted++;state.sessionSeen.add(ex.id);
   if(isCorrect){state.correct++;state.xp[ex.level]=(state.xp[ex.level]||0)+10;}
   else if(!state.mistakes.some(m=>m.id===ex.id)){state.mistakes.unshift({...ex,userAnswer:user});}
   const feedback=$("feedback");feedback.hidden=false;feedback.className=`feedback ${isCorrect?"good":"bad"}`;
@@ -105,7 +105,7 @@ function checkAnswer() {
 }
 function nextExercise() {
   if(!state.checked){return;}
-  if(state.completed>=12){$("question-kicker").textContent="SESSION COMPLETE";$("question-text").textContent="A little progress adds up."; $("question-sub").textContent=`You completed ${state.completed} exercises and earned ${state.correct*10} XP.`;$("answer-area").innerHTML="";$("feedback").hidden=true;$("check-button").disabled=true;$("check-button").textContent="Session complete";return;}
+  if(state.sessionCompleted>=state.sessionTarget){$("question-kicker").textContent="SESSION COMPLETE";$("question-text").textContent="A little progress adds up."; $("question-sub").textContent=`You completed ${state.sessionCompleted} exercises and earned ${state.correct*10} XP.`;$("answer-area").innerHTML="";$("feedback").hidden=true;$("check-button").disabled=true;$("check-button").textContent="Session complete";return;}
   state.index=(state.index+1)%state.exercises.length;
   // Rotate through the full local curriculum at the selected level/language.
   renderExercise();
@@ -114,8 +114,8 @@ function updateStats() {
   const accuracy=state.completed?Math.round(state.correct/state.completed*100):null;
   $("accuracy-value").innerHTML=`${accuracy===null?"—":accuracy}<small>${accuracy===null?"":"%"}</small>`;
   $("accuracy-top").textContent=`${accuracy===null?"—":accuracy+"%"} accuracy`;
-  $("completed-value").textContent=`${state.completed} / 12`;$("session-completed").textContent=state.completed;
-  $("hero-progress-bar").style.width=`${Math.min(100,state.completed/12*100)}%`;
+  $("completed-value").textContent=`${state.sessionCompleted} / ${state.sessionTarget}`;$("session-completed").textContent=state.sessionCompleted;
+  $("hero-progress-bar").style.width=`${Math.min(100,state.sessionCompleted/Math.max(1,state.sessionTarget)*100)}%`;
   $("xp-value").textContent=`${Object.values(state.xp).reduce((a,b)=>a+b,0)} XP`;
   $("streak-value").innerHTML=`${state.streak} <small>days</small>`;$("streak-top").textContent=`${state.streak} day streak`;
   $("review-count").textContent=state.mistakes.length;
@@ -129,7 +129,7 @@ function renderMistakes() {
     const copy=document.createElement("div"),title=document.createElement("strong"),sub=document.createElement("small");
     title.textContent=m.prompt;sub.textContent=`${m.level} · Your answer: ${m.userAnswer||"—"} · Correct: ${m.answer}`;
     copy.append(title,sub);const btn=document.createElement("button");btn.textContent="Practice again";
-    btn.addEventListener("click",()=>{state.level=m.level;$("level-select").value=m.level;state.exercises=[m];state.index=0;renderExercise();$("practice").scrollIntoView({behavior:"smooth"});});
+    btn.addEventListener("click",()=>{state.level=m.level;$("level-select").value=m.level;state.exercises=[m];state.sessionTarget=1;state.sessionCompleted=0;state.index=0;renderExercise();$("practice").scrollIntoView({behavior:"smooth"});});
     row.append(copy,btn);$("mistakes-panel").append(row);
   });
 }
